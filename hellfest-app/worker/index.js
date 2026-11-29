@@ -104,6 +104,7 @@ function valider(donnees) {
       return `date invalide : ${slug}`;
     }
   }
+  //test push
   return null;
 }
 
