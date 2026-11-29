@@ -73,7 +73,10 @@
             </td>
             <td class="col-pays">
               {#if paysNom}
-                <span>{#if paysDrapeau}{paysDrapeau} {/if}{paysNom}</span>
+                <span class="pays-cellule">
+                  {#if paysDrapeau}<span class="drapeau" aria-hidden="true">{paysDrapeau}</span>{/if}
+                  <span>{paysNom}</span>
+                </span>
               {:else}
                 <span class="muet">—</span>
               {/if}
@@ -191,11 +194,12 @@
 
   .tableau td {
     padding: 0.75rem 0.9rem;
-    vertical-align: top;
+    vertical-align: middle;
   }
 
   .col-groupe {
     min-width: 185px;
+    vertical-align: top;
   }
 
   .groupe-nom {
@@ -282,6 +286,18 @@
   .col-pays {
     font-size: 0.8rem;
     color: var(--hf-muted);
+  }
+
+  .pays-cellule {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .drapeau {
+    font-size: 0.85rem;
+    line-height: 1;
+    opacity: 0.9;
   }
 
   .muet {
