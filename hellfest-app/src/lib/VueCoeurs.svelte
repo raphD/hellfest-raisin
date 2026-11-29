@@ -17,7 +17,7 @@
 
   async function copierProgramme() {
     /** @type {string[]} */
-    const lignes = ['HELLFEST 2027 – Programme McChouffe & JC'];
+    const lignes = ['HELLRAISIN 27 – Programme McChouffe & JC'];
 
     /**
      * @param {string} titre

@@ -18,8 +18,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Hellfest 2027 – McChouffe & JC',
-        short_name: 'Hellfest 27',
+        name: 'HellRaisin 27',
+        short_name: 'HellRaisin 27',
         lang: 'fr',
         display: 'standalone',
         background_color: '#0e0e0e',

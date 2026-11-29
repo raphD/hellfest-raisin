@@ -36,7 +36,7 @@
       </div>
       <div>
         <h1 id="connexion-titre" class="font-display">
-          HELLFEST 2027 <span class="accent">• MCCHOUFFE &amp; JC</span>
+          HELLRAISIN 27 <span class="accent">• MCCHOUFFE &amp; JC</span>
         </h1>
         <p class="sous-titre font-display">THE ABSOLUTE EDITION • 17 – 20 JUIN 2027 • CLISSON</p>
       </div>

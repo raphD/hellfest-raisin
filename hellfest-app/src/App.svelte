@@ -269,7 +269,7 @@
             </div>
             <div>
               <h1 class="titre font-display">
-                HELLFEST 2027 <span class="accent">• MCCHOUFFE &amp; JC</span>
+                HELLRAISIN 27 <span class="accent">• MCCHOUFFE &amp; JC</span>
               </h1>
               <p class="sous-titre font-display">
                 THE ABSOLUTE EDITION • 17 – 20 JUIN 2027 • CLISSON
@@ -442,7 +442,7 @@
     <footer class="pied-page">
       <div class="conteneur pied-interieur">
         <div class="pied-info">
-          <span class="font-display pied-marque">HELLFEST 2027 • MCCHOUFFE &amp; JC</span>
+          <span class="font-display pied-marque">HELLRAISIN 27 • MCCHOUFFE &amp; JC</span>
           <span>— Notes en local (hors ligne) + synchro Cloudflare KV</span>
         </div>
         <div class="pied-actions">
