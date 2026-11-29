@@ -1,4 +1,5 @@
 import { fusionner } from '../src/lib/fusion.js';
+import { estNiveauValide } from '../src/lib/niveaux.js';
 
 const UTILISATEURS = ['mcchouffe', 'jc'];
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -93,10 +94,9 @@ function valider(donnees) {
   }
   for (const [slug, a] of entrees) {
     if (!SLUG.test(slug)) return `groupe invalide : ${slug}`;
-    if (!Number.isInteger(a?.note) || a.note < 0 || a.note > 5) {
-      return `note invalide : ${slug}`;
+    if (!a || typeof a !== 'object' || !('niveau' in a) || !estNiveauValide(a.niveau)) {
+      return `niveau invalide : ${slug}`;
     }
-    if (typeof a.coeur !== 'boolean') return `cœur invalide : ${slug}`;
     if (typeof a.commentaire !== 'string' || a.commentaire.length > LONGUEUR_MAX_COMMENTAIRE) {
       return `commentaire invalide : ${slug}`;
     }

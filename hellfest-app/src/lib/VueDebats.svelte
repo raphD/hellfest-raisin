@@ -1,6 +1,6 @@
 <script>
   import { session, notes, autreUtilisateur } from './notes.svelte.js';
-  import { desaccords } from './stats.js';
+  import { debats } from './stats.js';
   import LigneComparaison from './LigneComparaison.svelte';
 
   /** @type {{ groupes: import('./lineup.js').Groupe[] }} */
@@ -8,10 +8,10 @@
 
   const moi = $derived(/** @type {import('./notes.svelte.js').UtilisateurId} */ (session.utilisateur ?? 'mcchouffe'));
   const autre = $derived(autreUtilisateur(moi));
-  const liste = $derived(desaccords(groupes, notes[moi], notes[autre]));
+  const liste = $derived(debats(groupes, notes[moi], notes[autre]));
 </script>
 
-<section class="vue-bloc" aria-label="Désaccords entre McChouffe et JC">
+<section class="vue-bloc" aria-label="Débats entre McChouffe et JC">
   <header class="bandeau-vue">
     <div class="bandeau-gauche">
       <div class="duo-crabes" aria-hidden="true">
@@ -20,8 +20,8 @@
         <svg class="crabe"><use href="#crab-jc" /></svg>
       </div>
       <div>
-        <h2 class="font-display">⚔️ Duel des Crabes — Désaccords ({liste.length})</h2>
-        <p>Écart d'au moins 2 étoiles, ou coup de cœur contre note basse. À réécouter ensemble !</p>
+        <h2 class="font-display">⚔️ Duel des Crabes — Débats ({liste.length})</h2>
+        <p>Écart d'au moins 2 niveaux (🔥 contre 👍/💤 ou 🤘 contre 💤). À trancher ensemble !</p>
       </div>
     </div>
   </header>
@@ -35,13 +35,13 @@
           avisB={x.b}
           utilisateurA={moi}
           utilisateurB={autre}
-          detail={x.ecart ? `écart ${x.ecart} ★` : 'cœur contre note basse'}
+          detail={`écart de ${x.ecart} niveaux`}
         />
       {/each}
     </div>
   {:else}
     <div class="etat-vide">
-      <p>Aucun désaccord… pour l'instant 😇</p>
+      <p>Aucun débat… pour l'instant 😇</p>
     </div>
   {/if}
 </section>

@@ -1,12 +1,14 @@
 <script>
   import BoutonsEcoute from './BoutonsEcoute.svelte';
-  import Etoiles from './Etoiles.svelte';
+  import ChoixNiveau from './ChoixNiveau.svelte';
+  import BadgeNiveau from './BadgeNiveau.svelte';
   import { nomPays, drapeau, joliStyle, formatDateCourte } from './lineup.js';
   import {
     session,
     avis,
     modifier,
     UTILISATEURS,
+    autreUtilisateur,
     LONGUEUR_MAX_COMMENTAIRE,
   } from './notes.svelte.js';
 
@@ -17,17 +19,10 @@
   let commentaireOuvert = $state(false);
 
   const moi = $derived(session.utilisateur);
-  const autre = $derived(/** @type {import('./notes.svelte.js').UtilisateurId} */ (moi === 'mcchouffe' ? 'jc' : 'mcchouffe'));
+  const autre = $derived(autreUtilisateur(moi));
   const monAvis = $derived(avis(moi, groupe.slug));
   const sonAvis = $derived(avis(autre, groupe.slug));
-  const aSonAvis = $derived(Boolean(sonAvis.note || sonAvis.coeur || sonAvis.commentaire));
-  const moyenne = $derived(
-    monAvis.note > 0 && sonAvis.note > 0
-      ? ((monAvis.note + sonAvis.note) / 2).toFixed(1)
-      : null
-  );
 
-  const monCrabe = $derived(moi === 'mcchouffe' ? '#crab-mcchouffe' : '#crab-jc');
   const sonCrabe = $derived(autre === 'mcchouffe' ? '#crab-mcchouffe' : '#crab-jc');
 
   const paysNom = $derived(nomPays(groupe.pays));
@@ -54,18 +49,22 @@
 
   <div class="carte-corps">
     <div class="carte-haut">
-      {#if afficherJourScene}
-        <div class="carte-meta-row">
-          <span class="badge-scene">{groupe.scene}</span>
-          <span class="meta-jour">
-            {groupe.jour} {dateCourte} • #{groupe.ordre}
-          </span>
+      <div class="carte-meta-row">
+        <div class="meta-gauche">
+          {#if afficherJourScene}
+            <span class="badge-scene">{groupe.scene}</span>
+            <span class="meta-jour">
+              {groupe.jour} {dateCourte} • #{groupe.ordre}
+            </span>
+          {:else if !groupe.image || imageErreur}
+            <span class="meta-jour">Affiche #{groupe.ordre}</span>
+          {/if}
         </div>
-      {:else if !groupe.image || imageErreur}
-        <div class="carte-meta-row">
-          <span class="meta-jour">Affiche #{groupe.ordre}</span>
-        </div>
-      {/if}
+
+        {#if moi}
+          <BadgeNiveau valeur={sonAvis.niveau} nom={UTILISATEURS[autre]} crabe={sonCrabe} />
+        {/if}
+      </div>
 
       <div class="carte-entete">
         <h3 class="carte-nom font-display">{groupe.nom}</h3>
@@ -91,121 +90,67 @@
     </div>
 
     <div class="carte-bas">
-      <!-- Ligne écoute + moyenne si les deux ont noté -->
       <div class="carte-ecoute-ligne">
         <div class="ecoute-bloc">
           <span class="ecouter-label">Écouter</span>
           <BoutonsEcoute nom={groupe.nom} />
         </div>
 
-        {#if moyenne}
-          <div class="moyenne-bloc">
-            <span class="moyenne-label">Moyenne</span>
-            <span class="moyenne-valeur font-display">{moyenne} / 5</span>
-          </div>
+        {#if moi}
+          <button
+            type="button"
+            class="btn-commenter"
+            class:a-commentaire={Boolean(monAvis.commentaire.trim())}
+            aria-expanded={commentaireOuvert}
+            onclick={() => (commentaireOuvert = !commentaireOuvert)}
+          >
+            <span>💬</span>
+            <span>{monAvis.commentaire.trim() ? 'Commentaire' : 'Commenter'}</span>
+          </button>
         {/if}
       </div>
 
-      <!-- Bloc mon avis : étoiles, cœur, commentaire repliable -->
       {#if moi}
-        <div class="bloc-avis">
-          <div class="avis-entete">
-            <div class="avis-auteur">
-              <svg class="crabe-mini" aria-hidden="true"><use href={monCrabe} /></svg>
-              <span class="font-display auteur-nom">{UTILISATEURS[moi]}</span>
-              <span class="note-chiffre">{monAvis.note > 0 ? `${monAvis.note}/5` : '—'}</span>
-            </div>
+        <ChoixNiveau
+          valeur={monAvis.niveau}
+          ariaLabel={`Mon intérêt pour ${groupe.nom}`}
+          onchange={(n) => modifier(groupe.slug, { niveau: n })}
+        />
 
-            <button
-              type="button"
-              class="btn-commenter"
-              class:a-commentaire={Boolean(monAvis.commentaire.trim())}
-              aria-expanded={commentaireOuvert}
-              onclick={() => (commentaireOuvert = !commentaireOuvert)}
-            >
-              <span>💬</span>
-              <span>{monAvis.commentaire.trim() ? 'Commentaire' : 'Commenter'}</span>
-            </button>
+        {#if !commentaireOuvert && monAvis.commentaire.trim()}
+          <button
+            type="button"
+            class="apercu-commentaire"
+            onclick={() => (commentaireOuvert = true)}
+            title="Cliquer pour modifier ton commentaire"
+          >
+            {monAvis.commentaire}
+          </button>
+        {/if}
+
+        {#if commentaireOuvert}
+          <div class="editeur-commentaire">
+            <textarea
+              rows="3"
+              placeholder="Mon commentaire (super en live, à réécouter...)"
+              maxlength={LONGUEUR_MAX_COMMENTAIRE}
+              aria-label={`Commentaire pour ${groupe.nom}`}
+              value={monAvis.commentaire}
+              oninput={(e) => modifier(groupe.slug, { commentaire: e.currentTarget.value })}
+            ></textarea>
+            <div class="commentaire-pied">
+              <span class="compteur-chars">
+                {monAvis.commentaire.length}/{LONGUEUR_MAX_COMMENTAIRE}
+              </span>
+            </div>
           </div>
+        {/if}
 
-          <div class="avis-controles">
-            <Etoiles
-              valeur={monAvis.note}
-              ariaLabel={`Note de ${UTILISATEURS[moi]} pour ${groupe.nom}`}
-              onchange={(n) => modifier(groupe.slug, { note: n })}
-            />
-
-            <button
-              type="button"
-              class="btn-coeur"
-              class:actif={monAvis.coeur}
-              aria-pressed={monAvis.coeur}
-              aria-label={monAvis.coeur ? `Retirer ${groupe.nom} des coups de cœur` : `Ajouter ${groupe.nom} aux coups de cœur`}
-              onclick={() => modifier(groupe.slug, { coeur: !monAvis.coeur })}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                />
-              </svg>
-            </button>
-          </div>
-
-          {#if !commentaireOuvert && monAvis.commentaire.trim()}
-            <button
-              type="button"
-              class="apercu-commentaire"
-              onclick={() => (commentaireOuvert = true)}
-              title="Cliquer pour modifier ton commentaire"
-            >
-              {monAvis.commentaire}
-            </button>
-          {/if}
-
-          {#if commentaireOuvert}
-            <div class="editeur-commentaire">
-              <textarea
-                rows="3"
-                placeholder="Mon commentaire (super en live, à réécouter...)"
-                maxlength={LONGUEUR_MAX_COMMENTAIRE}
-                aria-label={`Commentaire pour ${groupe.nom}`}
-                value={monAvis.commentaire}
-                oninput={(e) => modifier(groupe.slug, { commentaire: e.currentTarget.value })}
-              ></textarea>
-              <div class="commentaire-pied">
-                <span class="compteur-chars">
-                  {monAvis.commentaire.length}/{LONGUEUR_MAX_COMMENTAIRE}
-                </span>
-              </div>
-            </div>
-          {/if}
-
-          <!-- Bloc avis de l'autre (visible dès qu'il a noté/commenté, en phase 6 ou en test local) -->
-          {#if aSonAvis}
-            <div class="son-avis">
-              <div class="son-avis-ligne">
-                <div class="avis-auteur">
-                  <svg class="crabe-mini" aria-hidden="true"><use href={sonCrabe} /></svg>
-                  <span class="font-display auteur-autre">{UTILISATEURS[autre]}</span>
-                  {#if sonAvis.note > 0}
-                    <Etoiles valeur={sonAvis.note} lectureSeule />
-                  {/if}
-                </div>
-                {#if sonAvis.coeur}
-                  <span class="son-coeur" title={`Coup de cœur ${UTILISATEURS[autre]}`} aria-label={`Coup de cœur ${UTILISATEURS[autre]}`}>
-                    ♥
-                  </span>
-                {/if}
-              </div>
-              {#if sonAvis.commentaire}
-                <p class="son-commentaire">{sonAvis.commentaire}</p>
-              {/if}
-            </div>
-          {/if}
-        </div>
+        {#if sonAvis.commentaire}
+          <p class="son-commentaire">
+            « {sonAvis.commentaire} » <span class="auteur-com">— {UTILISATEURS[autre]}</span>
+          </p>
+        {/if}
       {/if}
     </div>
   </div>
@@ -273,9 +218,17 @@
   .carte-meta-row {
     display: flex;
     align-items: center;
+    justify-content: space-between;
     flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 0.15rem;
+    gap: 0.45rem;
+    margin-bottom: 0.1rem;
+  }
+
+  .meta-gauche {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
   }
 
   .badge-scene {
@@ -389,20 +342,21 @@
     border-top: 1px solid var(--hf-border);
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
+    gap: 0.65rem;
   }
 
   .carte-ecoute-ligne {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.55rem;
   }
 
   .ecoute-bloc {
     display: flex;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.55rem;
   }
 
   .ecouter-label {
@@ -413,80 +367,13 @@
     font-weight: 600;
   }
 
-  .moyenne-bloc {
-    text-align: right;
-    flex-shrink: 0;
-  }
-
-  .moyenne-label {
-    display: block;
-    font-size: 0.62rem;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--hf-subtle);
-  }
-
-  .moyenne-valeur {
-    font-size: 0.9rem;
-    color: var(--hf-text);
-  }
-
-  .bloc-avis {
-    background-color: var(--hf-bg);
-    border: 1px solid var(--hf-border);
-    padding: 0.55rem 0.65rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-
-  .avis-entete {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-
-  .avis-auteur {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-width: 0;
-  }
-
-  .crabe-mini {
-    width: 22px;
-    height: 18px;
-    flex-shrink: 0;
-    display: block;
-  }
-
-  .auteur-nom {
-    font-size: 0.76rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--hf-text);
-  }
-
-  .auteur-autre {
-    font-size: 0.74rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--hf-muted);
-  }
-
-  .note-chiffre {
-    font-size: 0.72rem;
-    color: var(--hf-subtle);
-  }
-
   .btn-commenter {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    padding: 0.22rem 0.5rem;
-    background-color: var(--hf-surface);
+    height: 36px;
+    padding: 0 0.55rem;
+    background-color: var(--hf-bg);
     border: 1px solid var(--hf-border);
     color: var(--hf-muted);
     font-size: 0.72rem;
@@ -505,53 +392,10 @@
     color: var(--hf-text);
   }
 
-  .avis-controles {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.35rem;
-  }
-
-  .btn-coeur {
-    width: 44px;
-    height: 44px;
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background-color: var(--hf-surface);
-    border: 1px solid var(--hf-border);
-    color: var(--hf-subtle);
-    cursor: pointer;
-    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-  }
-
-  .btn-coeur:hover {
-    color: var(--hf-text);
-    border-color: #444444;
-  }
-
-  .btn-coeur.actif {
-    background-color: rgba(214, 41, 41, 0.15);
-    border-color: var(--hf-red);
-    color: var(--hf-red);
-  }
-
-  .btn-coeur svg {
-    width: 20px;
-    height: 20px;
-    fill: none;
-    stroke: currentColor;
-  }
-
-  .btn-coeur.actif svg {
-    fill: currentColor;
-  }
-
   .apercu-commentaire {
     width: 100%;
     text-align: left;
-    background: var(--hf-surface);
+    background: var(--hf-bg);
     border: 1px solid var(--hf-border);
     padding: 0.45rem 0.55rem;
     color: #d0d0d0;
@@ -574,13 +418,12 @@
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    margin-top: 0.15rem;
   }
 
   .editeur-commentaire textarea {
     width: 100%;
     padding: 0.5rem 0.6rem;
-    background-color: var(--hf-surface);
+    background-color: var(--hf-bg);
     border: 1px solid var(--hf-border);
     color: var(--hf-text);
     font-size: 0.8rem;
@@ -609,33 +452,19 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .son-avis {
-    margin-top: 0.25rem;
-    padding-top: 0.45rem;
-    border-top: 1px solid rgba(42, 42, 42, 0.8);
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .son-avis-ligne {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-
-  .son-coeur {
-    color: var(--hf-red);
-    font-size: 0.9rem;
-    line-height: 1;
-  }
-
   .son-commentaire {
     margin: 0;
+    padding: 0.45rem 0.55rem;
+    background-color: var(--hf-bg);
+    border: 1px solid var(--hf-border);
     font-size: 0.76rem;
     line-height: 1.4;
     color: #c8c8c8;
     word-break: break-word;
+  }
+
+  .auteur-com {
+    color: var(--hf-muted);
+    font-size: 0.72rem;
   }
 </style>

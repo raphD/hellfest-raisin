@@ -1,4 +1,5 @@
 import { get, set } from 'idb-keyval';
+import { convertirAnciennesNotes } from './niveaux.js';
 import { signalerModification } from './synchro.svelte.js';
 
 /**
@@ -7,8 +8,7 @@ import { signalerModification } from './synchro.svelte.js';
 
 /**
  * @typedef {Object} Avis
- * @property {number} note
- * @property {boolean} coeur
+ * @property {import('./niveaux.js').NiveauOptionnel} niveau
  * @property {string} commentaire
  * @property {string} [maj]
  */
@@ -81,9 +81,7 @@ export function chargerNotes() {
       const ids = ['mcchouffe', 'jc'];
       for (const u of ids) {
         const donnees = await get(`notes-${u}`);
-        if (donnees && typeof donnees === 'object') {
-          notes[u] = donnees;
-        }
+        notes[u] = convertirAnciennesNotes(donnees && typeof donnees === 'object' ? donnees : {});
       }
     })();
   }
@@ -91,7 +89,7 @@ export function chargerNotes() {
 }
 
 /** @type {Readonly<Avis>} */
-const VIDE = Object.freeze({ note: 0, coeur: false, commentaire: '' });
+const VIDE = Object.freeze({ niveau: null, commentaire: '' });
 
 /**
  * Avis d'un utilisateur sur un groupe (toujours un objet complet).
@@ -103,6 +101,14 @@ export const avis = (utilisateur, slug) => {
   if (!utilisateur) return VIDE;
   return notes[utilisateur]?.[slug] ?? VIDE;
 };
+
+/**
+ * Indique si l'utilisateur a déjà classé ce groupe (niveau !== null).
+ * @param {UtilisateurId | null | undefined} utilisateur
+ * @param {string} slug
+ * @returns {boolean}
+ */
+export const estEcoute = (utilisateur, slug) => (avis(utilisateur, slug).niveau ?? null) !== null;
 
 /** @type {ReturnType<typeof setTimeout> | undefined} */
 let minuterie;
@@ -120,8 +126,7 @@ export function modifier(slug, champs) {
   if (!u) return;
   const courant = avis(u, slug);
   notes[u][slug] = {
-    note: courant.note,
-    coeur: courant.coeur,
+    niveau: courant.niveau,
     commentaire: courant.commentaire,
     ...champs,
     maj: new Date().toISOString(),

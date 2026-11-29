@@ -1,5 +1,5 @@
 <script>
-  import Etoiles from './Etoiles.svelte';
+  import BadgeNiveau from './BadgeNiveau.svelte';
   import BoutonsEcoute from './BoutonsEcoute.svelte';
   import { UTILISATEURS } from './notes.svelte.js';
   import { drapeau, nomPays, joliStyle } from './lineup.js';
@@ -62,32 +62,9 @@
     </div>
   </div>
 
-  <div class="ligne-avis-grille">
-    <div class="avis-row">
-      <div class="avis-qui">
-        <svg class="crabe-mini" aria-hidden="true"><use href={crabeA} /></svg>
-        <span class="font-display nom-u">{UTILISATEURS[utilisateurA]}</span>
-      </div>
-      <div class="avis-note">
-        <Etoiles valeur={avisA.note} lectureSeule />
-        {#if avisA.coeur}
-          <span class="coeur-actif" aria-label={`Coup de cœur ${UTILISATEURS[utilisateurA]}`}>♥</span>
-        {/if}
-      </div>
-    </div>
-
-    <div class="avis-row">
-      <div class="avis-qui">
-        <svg class="crabe-mini" aria-hidden="true"><use href={crabeB} /></svg>
-        <span class="font-display nom-u">{UTILISATEURS[utilisateurB]}</span>
-      </div>
-      <div class="avis-note">
-        <Etoiles valeur={avisB.note} lectureSeule />
-        {#if avisB.coeur}
-          <span class="coeur-actif" aria-label={`Coup de cœur ${UTILISATEURS[utilisateurB]}`}>♥</span>
-        {/if}
-      </div>
-    </div>
+  <div class="ligne-badges">
+    <BadgeNiveau valeur={avisA.niveau} nom={UTILISATEURS[utilisateurA]} crabe={crabeA} />
+    <BadgeNiveau valeur={avisB.niveau} nom={UTILISATEURS[utilisateurB]} crabe={crabeB} />
   </div>
 
   {#if avisA.commentaire || avisB.commentaire}
@@ -188,68 +165,18 @@
     flex-shrink: 0;
   }
 
-  .ligne-avis-grille {
-    display: grid;
-    grid-template-columns: repeat(1, minmax(0, 1fr));
-    gap: 0.35rem;
-    background-color: var(--hf-bg);
-    border: 1px solid var(--hf-border);
-    padding: 0.45rem 0.65rem;
-  }
-
-  @media (min-width: 560px) {
-    .ligne-avis-grille {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.85rem;
-    }
-  }
-
-  .avis-row {
+  .ligne-badges {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: 0.5rem;
-  }
-
-  .avis-qui {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-width: 0;
-  }
-
-  .crabe-mini {
-    width: 22px;
-    height: 18px;
-    flex-shrink: 0;
-    display: block;
-  }
-
-  .nom-u {
-    font-size: 0.76rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--hf-muted);
-  }
-
-  .avis-note {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    flex-shrink: 0;
-  }
-
-  .coeur-actif {
-    color: var(--hf-red);
-    font-size: 0.95rem;
-    line-height: 1;
   }
 
   .ligne-commentaires {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    padding-top: 0.25rem;
+    padding-top: 0.35rem;
     border-top: 1px solid rgba(42, 42, 42, 0.7);
   }
 

@@ -1,12 +1,14 @@
 <script>
   import BoutonsEcoute from './BoutonsEcoute.svelte';
-  import Etoiles from './Etoiles.svelte';
+  import ChoixNiveau from './ChoixNiveau.svelte';
+  import BadgeNiveau from './BadgeNiveau.svelte';
   import { nomPays, drapeau, joliStyle, formatDateCourte } from './lineup.js';
   import {
     session,
     avis,
     modifier,
     UTILISATEURS,
+    autreUtilisateur,
     LONGUEUR_MAX_COMMENTAIRE,
   } from './notes.svelte.js';
 
@@ -17,7 +19,8 @@
   let commentaireOuvertSlug = $state(null);
 
   const moi = $derived(session.utilisateur);
-  const autre = $derived(/** @type {import('./notes.svelte.js').UtilisateurId} */ (moi === 'mcchouffe' ? 'jc' : 'mcchouffe'));
+  const autre = $derived(autreUtilisateur(moi));
+  const sonCrabe = $derived(autre === 'mcchouffe' ? '#crab-mcchouffe' : '#crab-jc');
 
   /** @param {string} slug */
   function basculerCommentaire(slug) {
@@ -35,6 +38,7 @@
           <th>Pays</th>
           {#if moi}
             <th>{UTILISATEURS[moi]}</th>
+            <th>{UTILISATEURS[autre]}</th>
           {/if}
           <th class="col-droite">Avis &amp; Écoute</th>
         </tr>
@@ -76,24 +80,15 @@
             </td>
             {#if moi}
               <td class="col-note">
-                <div class="note-cellule">
-                  <Etoiles
-                    valeur={monAvis.note}
-                    compact
-                    ariaLabel={`Note de ${UTILISATEURS[moi]} pour ${g.nom}`}
-                    onchange={(n) => modifier(g.slug, { note: n })}
-                  />
-                  <button
-                    type="button"
-                    class="coeur-mini"
-                    class:actif={monAvis.coeur}
-                    aria-pressed={monAvis.coeur}
-                    aria-label={`Coup de cœur pour ${g.nom}`}
-                    onclick={() => modifier(g.slug, { coeur: !monAvis.coeur })}
-                  >
-                    {monAvis.coeur ? '♥' : '♡'}
-                  </button>
-                </div>
+                <ChoixNiveau
+                  valeur={monAvis.niveau}
+                  compact
+                  ariaLabel={`Intérêt de ${UTILISATEURS[moi]} pour ${g.nom}`}
+                  onchange={(n) => modifier(g.slug, { niveau: n })}
+                />
+              </td>
+              <td class="col-autre">
+                <BadgeNiveau valeur={sonAvis.niveau} crabe={sonCrabe} />
               </td>
             {/if}
             <td class="col-droite col-ecoute">
@@ -116,7 +111,7 @@
 
           {#if moi && ouvert}
             <tr class="ligne-commentaire">
-              <td colspan="5">
+              <td colspan="6">
                 <div class="commentaire-box">
                   <div class="commentaire-entete">
                     <span class="font-display">Commentaire ({UTILISATEURS[moi]})</span>
@@ -132,12 +127,10 @@
                     oninput={(e) => modifier(g.slug, { commentaire: e.currentTarget.value })}
                   ></textarea>
 
-                  {#if sonAvis.note || sonAvis.coeur || sonAvis.commentaire}
+                  {#if sonAvis.commentaire}
                     <div class="son-avis-tab">
                       <strong>{UTILISATEURS[autre]} :</strong>
-                      {#if sonAvis.note > 0}<span>{sonAvis.note}/5 ★</span>{/if}
-                      {#if sonAvis.coeur}<span class="coeur-rouge">♥</span>{/if}
-                      {#if sonAvis.commentaire}<span>{sonAvis.commentaire}</span>{/if}
+                      <span>« {sonAvis.commentaire} »</span>
                     </div>
                   {/if}
                 </div>
@@ -202,7 +195,7 @@
   }
 
   .col-groupe {
-    min-width: 190px;
+    min-width: 185px;
   }
 
   .groupe-nom {
@@ -263,6 +256,7 @@
   .col-scene,
   .col-pays,
   .col-note,
+  .col-autre,
   .col-ecoute {
     white-space: nowrap;
   }
@@ -292,33 +286,6 @@
 
   .muet {
     color: var(--hf-subtle);
-  }
-
-  .note-cellule {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-  }
-
-  .coeur-mini {
-    min-width: 34px;
-    min-height: 36px;
-    background: transparent;
-    border: 1px solid transparent;
-    color: var(--hf-subtle);
-    font-size: 1.05rem;
-    cursor: pointer;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .coeur-mini:hover {
-    color: var(--hf-text);
-  }
-
-  .coeur-mini.actif {
-    color: var(--hf-red);
   }
 
   .col-droite {
@@ -405,9 +372,5 @@
     color: #c8c8c8;
     padding-top: 0.35rem;
     border-top: 1px solid var(--hf-border);
-  }
-
-  .coeur-rouge {
-    color: var(--hf-red);
   }
 </style>

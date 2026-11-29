@@ -1,6 +1,7 @@
 import { get, set } from 'idb-keyval';
 import { session, notes } from './notes.svelte.js';
 import { fusionner } from './fusion.js';
+import { convertirAncienAvis, convertirAnciennesNotes } from './niveaux.js';
 import { lireNotes, envoyerNotes } from './api.js';
 
 /**
@@ -157,7 +158,7 @@ async function cycle() {
       for (const slug of [...aEnvoyer]) {
         const snapshot = $state.snapshot(notes[u][slug]);
         if (snapshot) {
-          lot[slug] = snapshot;
+          lot[slug] = convertirAncienAvis(snapshot);
         } else {
           aEnvoyer.delete(slug);
         }
@@ -173,7 +174,7 @@ async function cycle() {
             aEnvoyer.delete(slug);
           }
         }
-        notes[u] = fusionner($state.snapshot(notes[u]), serveur);
+        notes[u] = fusionner($state.snapshot(notes[u]), convertirAnciennesNotes(serveur));
       }
       await enregistrerFile();
     }
@@ -181,8 +182,8 @@ async function cycle() {
     // 2. LECTURE : mes autres appareils + les notes de l'autre
     const tout = await lireNotes(secret);
     if (moi() !== u) return;
-    notes[u] = fusionner($state.snapshot(notes[u]), tout[u]);
-    notes[aut] = tout[aut] ?? {};
+    notes[u] = fusionner($state.snapshot(notes[u]), convertirAnciennesNotes(tout[u]));
+    notes[aut] = convertirAnciennesNotes(tout[aut] ?? {});
 
     // 3. Sauvegarde locale (pour le hors ligne)
     await set(`notes-${u}`, $state.snapshot(notes[u]));
@@ -225,7 +226,7 @@ function envoyerAvantFermeture() {
   const lot = {};
   for (const slug of [...aEnvoyer]) {
     const snapshot = $state.snapshot(notes[u][slug]);
-    if (snapshot) lot[slug] = snapshot;
+    if (snapshot) lot[slug] = convertirAncienAvis(snapshot);
   }
   if (Object.keys(lot).length === 0) return;
   envoyerNotes(session.secret, u, lot, { keepalive: true }).catch(() => {});

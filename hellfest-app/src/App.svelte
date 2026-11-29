@@ -6,11 +6,10 @@
   import Filtres from './lib/Filtres.svelte';
   import CarteGroupe from './lib/CarteGroupe.svelte';
   import TableauGroupes from './lib/TableauGroupes.svelte';
-  import VueAvancement from './lib/VueAvancement.svelte';
-  import VueTop from './lib/VueTop.svelte';
-  import VueCoeurs from './lib/VueCoeurs.svelte';
-  import VueDesaccords from './lib/VueDesaccords.svelte';
-  import VueRattraper from './lib/VueRattraper.svelte';
+  import VueDecouvrir from './lib/VueDecouvrir.svelte';
+  import VueProgramme from './lib/VueProgramme.svelte';
+  import VueDebats from './lib/VueDebats.svelte';
+  import VueStats from './lib/VueStats.svelte';
   import {
     session,
     notes,
@@ -22,7 +21,7 @@
     autreUtilisateur,
   } from './lib/notes.svelte.js';
   import { demarrerSynchro, arreterSynchro } from './lib/synchro.svelte.js';
-  import { coeurs, desaccords, aRattraper } from './lib/stats.js';
+  import { aDecouvrir, programme, debats, stats } from './lib/stats.js';
   import {
     JOURS,
     LIBELLES_JOURS,
@@ -33,10 +32,21 @@
     joliStyle,
   } from './lib/lineup.js';
 
-  const VUES = ['tous', 'avancement', 'top', 'coeurs', 'desaccords', 'rattraper'];
+  const VUES = ['lineup', 'decouvrir', 'programme', 'debats', 'stats'];
+  /** @type {Record<string, string>} */
+  const ANCIENNES = {
+    tous: 'lineup',
+    top: 'programme',
+    coeurs: 'programme',
+    desaccords: 'debats',
+    rattraper: 'decouvrir',
+    avancement: 'stats',
+  };
+
   const vueDepuisAdresse = () => {
-    const hash = typeof location !== 'undefined' ? location.hash.slice(1) : '';
-    return VUES.includes(hash) ? hash : 'tous';
+    const h = typeof location !== 'undefined' ? location.hash.slice(1) : '';
+    if (h.startsWith('jour-')) return 'lineup';
+    return VUES.includes(h) ? h : (ANCIENNES[h] ?? 'lineup');
   };
 
   let vue = $state(vueDepuisAdresse());
@@ -47,16 +57,15 @@
   /** @type {string | null} */
   let erreur = $state(null);
 
-  // État des filtres et du tri (vue « Tous »)
+  // État des filtres et du tri (vue « Line-up »)
   let recherche = $state('');
   let jour = $state('');
   let scene = $state('');
   let style = $state('');
   let pays = $state('');
-  let nonNote = $state(false);
-  let coupsDeCoeur = $state(false);
-  let commente = $state(false);
-  /** @type {'affiche' | 'nom' | 'note'} */
+  let monNiveau = $state('');
+  let sonNiveau = $state('');
+  /** @type {'affiche' | 'nom' | 'niveau'} */
   let tri = $state('affiche');
   /** @type {'cartes' | 'tableau'} */
   let affichage = $state('cartes');
@@ -66,7 +75,9 @@
       const nouvelle = vueDepuisAdresse();
       if (nouvelle !== vue) {
         vue = nouvelle;
-        window.scrollTo({ top: 0 });
+        if (!location.hash.startsWith('#jour-')) {
+          window.scrollTo({ top: 0 });
+        }
       }
     };
     window.addEventListener('hashchange', majVue);
@@ -115,24 +126,16 @@
   const autre = $derived(autreUtilisateur(moi));
   const monCrabe = $derived(moi === 'mcchouffe' ? '#crab-mcchouffe' : '#crab-jc');
 
-  // Avancement de l'utilisateur courant
-  const nbNotes = $derived(
-    moi ? Object.values(notes[moi] ?? {}).filter((a) => a.note > 0).length : 0
-  );
-  const nbCoeurs = $derived(
-    moi ? Object.values(notes[moi] ?? {}).filter((a) => a.coeur).length : 0
-  );
-  const pctNotes = $derived(
-    groupes.length > 0 ? Math.round((nbNotes / groupes.length) * 100) : 0
-  );
+  // Avancement rapide de l'utilisateur courant
+  const mesStats = $derived(moi ? stats(groupes, notes[moi]) : null);
 
-  // Compteurs des badges sur les onglets à deux
+  // Compteurs des badges sur les onglets
   const compteursOnglets = $derived.by(() => {
     if (!moi || groupes.length === 0) return {};
     return {
-      coeurs: coeurs(groupes, notes[moi], notes[autre]).communs.length,
-      desaccords: desaccords(groupes, notes[moi], notes[autre]).length,
-      rattraper: aRattraper(groupes, notes[moi], notes[autre]).length,
+      decouvrir: aDecouvrir(groupes, notes[moi], notes[autre]).length,
+      programme: programme(groupes, notes[moi], notes[autre]).length,
+      debats: debats(groupes, notes[moi], notes[autre]).length,
     };
   });
 
@@ -148,6 +151,13 @@
       .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))
   );
 
+  /**
+   * @param {string} filtre
+   * @param {import('./lib/niveaux.js').NiveauOptionnel} niveau
+   */
+  const correspondNiveau = (filtre, niveau) =>
+    filtre === '' || (filtre === 'aucun' ? niveau === null : niveau === Number(filtre));
+
   const filtres = $derived.by(() => {
     const q = normaliser(recherche.trim());
     return groupes.filter((g) => {
@@ -158,9 +168,8 @@
         (!scene || g.scene === scene) &&
         (!style || g.style === style) &&
         (!pays || g.pays === pays) &&
-        (!nonNote || !monAvis.note) &&
-        (!coupsDeCoeur || monAvis.coeur) &&
-        (!commente || Boolean(monAvis.commentaire.trim())) &&
+        correspondNiveau(monNiveau, monAvis.niveau) &&
+        correspondNiveau(sonNiveau, sonAvis.niveau) &&
         (!q ||
           normaliser(
             `${g.nom} ${g.style ?? ''} ${nomPays(g.pays)} ${g.pays ?? ''} ${g.scene} ${g.jour} ${monAvis.commentaire} ${sonAvis.commentaire}`
@@ -210,15 +219,15 @@
       });
   });
 
-  // Liste à plat pour les tris nom / ma note et la vue tableau
+  // Liste à plat pour les tris nom / mon niveau et la vue tableau
   const listeTriee = $derived.by(() => {
     const copie = [...filtres];
     if (tri === 'nom') {
       return copie.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
     }
-    if (tri === 'note') {
+    if (tri === 'niveau') {
       return copie.sort((a, b) => {
-        const diff = avis(moi, b.slug).note - avis(moi, a.slug).note;
+        const diff = (avis(moi, b.slug).niveau ?? -1) - (avis(moi, a.slug).niveau ?? -1);
         if (diff !== 0) return diff;
         return (
           rang(JOURS, a.jour) - rang(JOURS, b.jour) ||
@@ -243,9 +252,8 @@
     scene = '';
     style = '';
     pays = '';
-    nonNote = false;
-    coupsDeCoeur = false;
-    commente = false;
+    monNiveau = '';
+    sonNiveau = '';
   }
 
   function remonterEnHaut() {
@@ -296,44 +304,46 @@
           </div>
         </div>
 
-        <!-- Bandeau d'avancement rapide (cliquable vers l'onglet Avancement) -->
-        <a href="#avancement" class="avancement-boite">
-          <div class="avancement-texte">
-            <span class="font-display avancement-nom">
-              {UTILISATEURS[moi]} : <strong>{nbNotes} / {groupes.length}</strong> notés ({pctNotes}%)
-            </span>
-            {#if nbCoeurs > 0}
-              <span class="avancement-coeurs">♥ {nbCoeurs}</span>
-            {/if}
-          </div>
-          <div
-            class="barre-fond"
-            role="progressbar"
-            aria-valuenow={pctNotes}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Avancement des écoutes"
-          >
-            <div class="barre-remplie" style:width={`${pctNotes}%`}></div>
-          </div>
-        </a>
+        <!-- Bandeau d'avancement rapide (cliquable vers l'onglet Stats) -->
+        {#if mesStats}
+          <a href="#stats" class="avancement-boite">
+            <div class="avancement-texte">
+              <span class="font-display avancement-nom">
+                {UTILISATEURS[moi]} : <strong>{mesStats.ecoutes} / {mesStats.total}</strong> écoutés ({mesStats.pourcent}%)
+              </span>
+              {#if mesStats.repartition[3] > 0}
+                <span class="avancement-feux">🔥 {mesStats.repartition[3]}</span>
+              {/if}
+            </div>
+            <div
+              class="barre-fond"
+              role="progressbar"
+              aria-valuenow={mesStats.pourcent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Avancement des écoutes"
+            >
+              <div class="barre-remplie" style:width={`${mesStats.pourcent}%`}></div>
+            </div>
+          </a>
+        {/if}
       </div>
     </header>
 
     <!-- NAVIGATION PAR ONGLETS (en bas sur mobile, sous l'en-tête sur desktop) -->
     <Onglets {vue} compteurs={compteursOnglets} />
 
-    <!-- BARRE COLLANTE : filtres + synchro sur « Tous », synchro seule sur les autres vues -->
-    {#if vue === 'tous'}
+    <!-- BARRE COLLANTE : filtres + synchro sur « Line-up », synchro seule sur les autres vues -->
+    {#if vue === 'lineup'}
       <Filtres
         bind:recherche
         bind:jour
         bind:scene
         bind:style
         bind:pays
-        bind:nonNote
-        bind:coupsDeCoeur
-        bind:commente
+        bind:monNiveau
+        bind:sonNiveau
+        nomAutre={UTILISATEURS[autre]}
         bind:tri
         bind:vue={affichage}
         {styles}
@@ -345,7 +355,7 @@
     {:else}
       <div class="barre-synchro-collante">
         <div class="conteneur barre-synchro-interieur">
-          <a href="#tous" class="retour-tous">← Retour au line-up</a>
+          <a href="#lineup" class="retour-tous">🎸 Voir tout le line-up</a>
           <IndicateurSynchro />
         </div>
       </div>
@@ -362,16 +372,14 @@
           <h2 class="font-display etat-titre">Erreur de chargement</h2>
           <p class="etat-texte">{erreur}</p>
         </div>
-      {:else if vue === 'avancement'}
-        <VueAvancement {groupes} />
-      {:else if vue === 'top'}
-        <VueTop {groupes} />
-      {:else if vue === 'coeurs'}
-        <VueCoeurs {groupes} />
-      {:else if vue === 'desaccords'}
-        <VueDesaccords {groupes} />
-      {:else if vue === 'rattraper'}
-        <VueRattraper {groupes} />
+      {:else if vue === 'decouvrir'}
+        <VueDecouvrir {groupes} />
+      {:else if vue === 'programme'}
+        <VueProgramme {groupes} />
+      {:else if vue === 'debats'}
+        <VueDebats {groupes} />
+      {:else if vue === 'stats'}
+        <VueStats {groupes} />
       {:else if filtres.length === 0}
         <div class="etat-boite">
           <h2 class="font-display etat-titre">Aucun groupe trouvé</h2>
@@ -614,8 +622,8 @@
     color: var(--hf-text);
   }
 
-  .avancement-coeurs {
-    color: var(--hf-red);
+  .avancement-feux {
+    color: #e53935;
     font-weight: 600;
     font-size: 0.78rem;
   }

@@ -1,6 +1,13 @@
 <script>
   import IndicateurSynchro from './IndicateurSynchro.svelte';
   import { JOURS, LIBELLES_JOURS_COURTS, SCENES, drapeau, joliStyle } from './lineup.js';
+  import { NIVEAUX } from './niveaux.js';
+
+  const CHOIX_NIVEAU = [
+    { valeur: '', libelle: 'Tous' },
+    { valeur: 'aucun', libelle: '… Pas écouté' },
+    ...NIVEAUX.map((n) => ({ valeur: String(n.valeur), libelle: `${n.emoji} ${n.libelle}` })),
+  ];
 
   /**
    * @type {{
@@ -9,10 +16,10 @@
    *   scene: string,
    *   style: string,
    *   pays: string,
-   *   nonNote: boolean,
-   *   coupsDeCoeur: boolean,
-   *   commente: boolean,
-   *   tri: 'affiche' | 'nom' | 'note',
+   *   monNiveau: string,
+   *   sonNiveau: string,
+   *   nomAutre: string,
+   *   tri: 'affiche' | 'nom' | 'niveau',
    *   vue: 'cartes' | 'tableau',
    *   styles: string[],
    *   listePays: { code: string, nom: string }[],
@@ -27,9 +34,9 @@
     scene = $bindable(''),
     style = $bindable(''),
     pays = $bindable(''),
-    nonNote = $bindable(false),
-    coupsDeCoeur = $bindable(false),
-    commente = $bindable(false),
+    monNiveau = $bindable(''),
+    sonNiveau = $bindable(''),
+    nomAutre,
     tri = $bindable('affiche'),
     vue = $bindable('cartes'),
     styles,
@@ -42,8 +49,7 @@
   let filtresOuverts = $state(false);
 
   const nbFiltresActifs = $derived(
-    [jour, scene, style, pays].filter(Boolean).length +
-      [nonNote, coupsDeCoeur, commente].filter(Boolean).length
+    [jour, scene, style, pays, monNiveau, sonNiveau].filter(Boolean).length
   );
   const aDesFiltres = $derived(Boolean(recherche.trim() || nbFiltresActifs > 0));
 </script>
@@ -105,7 +111,7 @@
         <select id="select-tri" bind:value={tri} class="champ-select select-tri">
           <option value="affiche">Tri : Ordre de l'affiche</option>
           <option value="nom">Tri : Nom (A → Z)</option>
-          <option value="note">Tri : Ma note (↓)</option>
+          <option value="niveau">Tri : Mon niveau (↓)</option>
         </select>
 
         <div class="bascule-vue" role="group" aria-label="Mode d'affichage">
@@ -127,7 +133,7 @@
       </div>
     </div>
 
-    <!-- Ligne 2 : Listes déroulantes (Jour, Scène, Style, Pays) -->
+    <!-- Ligne 2 : Listes déroulantes (Jour, Scène, Style, Pays, Moi, Autre) -->
     <div class="grille-filtres" class:ouvert={filtresOuverts}>
       <label class="sr-only" for="filtre-jour">Jour</label>
       <select id="filtre-jour" bind:value={jour} class="champ-select">
@@ -160,40 +166,23 @@
           <option value={p.code}>{drapeau(p.code)} {p.nom}</option>
         {/each}
       </select>
+
+      <label class="sr-only" for="filtre-moi">Mon niveau</label>
+      <select id="filtre-moi" bind:value={monNiveau} class="champ-select">
+        {#each CHOIX_NIVEAU as c (c.valeur)}
+          <option value={c.valeur}>Moi : {c.libelle}</option>
+        {/each}
+      </select>
+
+      <label class="sr-only" for="filtre-autre">Niveau de {nomAutre}</label>
+      <select id="filtre-autre" bind:value={sonNiveau} class="champ-select">
+        {#each CHOIX_NIVEAU as c (c.valeur)}
+          <option value={c.valeur}>{nomAutre} : {c.libelle}</option>
+        {/each}
+      </select>
     </div>
 
-    <!-- Ligne 3 : Chips de filtres rapides combinables -->
-    <div class="chips-ligne" class:ouvert={filtresOuverts}>
-      <button
-        type="button"
-        class="chip"
-        class:actif={nonNote}
-        aria-pressed={nonNote}
-        onclick={() => (nonNote = !nonNote)}
-      >
-        Pas encore noté
-      </button>
-      <button
-        type="button"
-        class="chip"
-        class:actif={coupsDeCoeur}
-        aria-pressed={coupsDeCoeur}
-        onclick={() => (coupsDeCoeur = !coupsDeCoeur)}
-      >
-        ♥ Mes coups de cœur
-      </button>
-      <button
-        type="button"
-        class="chip"
-        class:actif={commente}
-        aria-pressed={commente}
-        onclick={() => (commente = !commente)}
-      >
-        💬 Commenté
-      </button>
-    </div>
-
-    <!-- Ligne 4 : Compteur + Réinitialiser + Indicateur de synchro (toujours visible en haut) -->
+    <!-- Ligne 3 : Compteur + Réinitialiser + Indicateur de synchro -->
     <div class="ligne-statut">
       <div class="statut-gauche">
         <span class="compteur">
@@ -421,41 +410,6 @@
     display: grid;
   }
 
-  .chips-ligne {
-    display: none;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.45rem;
-  }
-
-  .chips-ligne.ouvert {
-    display: flex;
-  }
-
-  .chip {
-    padding: 0.35rem 0.7rem;
-    background-color: var(--hf-bg);
-    border: 1px solid var(--hf-border);
-    color: var(--hf-muted);
-    font-size: 0.76rem;
-    font-weight: 500;
-    font-family: inherit;
-    cursor: pointer;
-    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
-  }
-
-  .chip:hover {
-    color: var(--hf-text);
-    border-color: #404040;
-  }
-
-  .chip.actif {
-    background-color: rgba(214, 41, 41, 0.15);
-    border-color: var(--hf-red);
-    color: var(--hf-text);
-    font-weight: 600;
-  }
-
   .ligne-statut {
     display: flex;
     flex-wrap: wrap;
@@ -510,11 +464,13 @@
 
     .grille-filtres {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+  }
 
-    .chips-ligne {
-      display: flex;
+  @media (min-width: 1100px) {
+    .grille-filtres {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
     }
   }
 </style>

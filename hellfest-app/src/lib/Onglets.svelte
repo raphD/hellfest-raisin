@@ -2,18 +2,17 @@
   /**
    * @type {{
    *   vue: string,
-   *   compteurs?: { coeurs?: number, desaccords?: number, rattraper?: number },
+   *   compteurs?: { decouvrir?: number, programme?: number, debats?: number },
    * }}
    */
   let { vue, compteurs = {} } = $props();
 
   const onglets = $derived([
-    { id: 'tous', icone: '🎸', libelle: 'Tous', badge: null },
-    { id: 'avancement', icone: '📊', libelle: 'Avancement', badge: null },
-    { id: 'top', icone: '🏆', libelle: 'Top', badge: null },
-    { id: 'coeurs', icone: '❤️', libelle: 'Cœurs', badge: compteurs.coeurs || null },
-    { id: 'desaccords', icone: '⚔️', libelle: 'Désaccords', badge: compteurs.desaccords || null },
-    { id: 'rattraper', icone: '👀', libelle: 'À rattraper', badge: compteurs.rattraper || null },
+    { id: 'lineup', icone: '🎸', libelle: 'Line-up', badge: null },
+    { id: 'decouvrir', icone: '🎧', libelle: 'Découvrir', badge: compteurs.decouvrir || null },
+    { id: 'programme', icone: '🔥', libelle: 'Programme', badge: compteurs.programme || null },
+    { id: 'debats', icone: '⚔️', libelle: 'Débats', badge: compteurs.debats || null },
+    { id: 'stats', icone: '📊', libelle: 'Stats', badge: null },
   ]);
 </script>
 
@@ -51,7 +50,7 @@
   .onglets-liste {
     display: flex;
     align-items: stretch;
-    gap: 0.2rem;
+    gap: 0.15rem;
     overflow-x: auto;
     scrollbar-width: none;
     padding-top: 0;
@@ -124,7 +123,7 @@
     .onglet {
       border-top: none;
       border-bottom: 2px solid transparent;
-      padding: 0.75rem 1rem;
+      padding: 0.75rem 1.05rem;
     }
 
     .onglet[aria-current='page'] {

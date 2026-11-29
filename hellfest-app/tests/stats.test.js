@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  avancement,
-  desaccords,
-  coeurs,
-  parJourEtScene,
-  top,
-  aRattraper,
+  stats,
+  aDecouvrir,
+  programme,
+  immanquablesSolo,
+  debats,
+  compatibilite,
 } from '../src/lib/stats.js';
+import { convertirAncienAvis } from '../src/lib/niveaux.js';
 
 const g = (slug, jour = 'Dimanche', scene = 'MAINSTAGE 1', ordre = 1) => ({
   slug,
@@ -22,9 +23,8 @@ const g = (slug, jour = 'Dimanche', scene = 'MAINSTAGE 1', ordre = 1) => ({
   description: null,
 });
 
-const av = (note, coeur = false, commentaire = '') => ({
-  note,
-  coeur,
+const av = (niveau, commentaire = '') => ({
+  niveau,
   commentaire,
   maj: '2027-01-01T00:00:00.000Z',
 });
@@ -34,69 +34,59 @@ const groupes = [
   g('kreator', 'Dimanche', 'FORGE'),
   g('watain', 'Dimanche', 'TEMPLE'),
   g('slayer', 'Samedi'),
+  g('nile', 'Dimanche', 'ALTAR'),
+  g('blink', 'Jeudi'),
 ];
-const mc = { gojira: av(5, true, 'Enorme'), kreator: av(5), watain: av(1) };
-const jc = { gojira: av(5, true), kreator: av(2), watain: av(4, true), slayer: av(5, true) };
+const mc = { gojira: av(3), kreator: av(3), watain: av(0, 'bof'), nile: av(2), blink: av(null) };
+const jc = { gojira: av(3), kreator: av(2), watain: av(3), slayer: av(3), nile: av(2) };
 
-test('désaccords : écart de 3 et cœur contre note basse', () => {
+test('stats : écoutés et répartition (null = pas écouté)', () => {
+  const s = stats(groupes, mc);
+  assert.equal(s.ecoutes, 4);
+  assert.deepEqual(s.repartition, { 3: 2, 2: 1, 1: 0, 0: 1 });
+  assert.equal(s.commentaires, 1);
+});
+
+test("découvrir : non écoutés, ceux que l'autre adore d'abord", () => {
   assert.deepEqual(
-    desaccords(groupes, mc, jc).map((x) => x.groupe.slug),
-    ['kreator', 'watain']
+    aDecouvrir(groupes, mc, jc).map((x) => x.slug),
+    ['slayer', 'blink']
   );
 });
 
-test('désaccords : cœur sans note contre note <= 2', () => {
-  const res = desaccords([g('earth')], { earth: av(0, true) }, { earth: av(2) });
-  assert.equal(res.length, 1);
-  assert.equal(res[0].ecart, 0);
-});
-
-test('cœurs communs et presque', () => {
-  const res = coeurs(
-    [...groupes, g('opeth', 'Vendredi', 'ALTAR')],
-    { ...mc, opeth: av(4, false) },
-    { ...jc, opeth: av(5, true) }
-  );
+test('programme : somme ≥ 4, triée', () => {
   assert.deepEqual(
-    res.communs.map((x) => x.groupe.slug),
-    ['gojira']
-  );
-  assert.deepEqual(
-    res.presque.map((x) => x.groupe.slug),
-    ['opeth']
+    programme(groupes, mc, jc).map((x) => `${x.groupe.slug}:${x.score}`),
+    ['gojira:6', 'kreator:5', 'nile:4']
   );
 });
 
-test('parJourEtScene : ordre officiel des jours et scènes', () => {
-  const prog = parJourEtScene([
-    { groupe: g('b', 'Dimanche', 'TEMPLE', 2) },
-    { groupe: g('a', 'Jeudi', 'MAINSTAGE 1', 1) },
-  ]);
+test("immanquables solo : 🔥 d'un côté, pas écouté de l'autre", () => {
   assert.deepEqual(
-    prog.map((j) => j.jour),
-    ['Jeudi', 'Dimanche']
-  );
-  assert.equal(prog[0].scenes[0].scene, 'MAINSTAGE 1');
-});
-
-test('top : Gojira premier', () => {
-  assert.equal(top(groupes, mc, jc)[0].groupe.slug, 'gojira');
-});
-
-test('à rattraper : ce que JC a noté et pas McChouffe', () => {
-  assert.deepEqual(
-    aRattraper(groupes, mc, jc).map((x) => x.groupe.slug),
+    immanquablesSolo(groupes, mc, jc).map((x) => x.groupe.slug),
     ['slayer']
   );
 });
 
-test('avancement : totaux, cœurs, commentaires et par jour', () => {
-  const st = avancement(groupes, mc);
-  assert.equal(st.total, 4);
-  assert.equal(st.notes, 3);
-  assert.equal(st.pourcent, 75);
-  assert.equal(st.coeurs, 1);
-  assert.equal(st.commentaires, 1);
-  assert.equal(st.parJour.length, 4);
+test('débats : écart ≥ 2', () => {
+  assert.deepEqual(
+    debats(groupes, mc, jc).map((x) => `${x.groupe.slug}:${x.ecart}`),
+    ['watain:3']
+  );
 });
 
+test('compatibilité masquée sous 10 groupes communs', () => {
+  assert.equal(compatibilite(groupes, mc, jc), null);
+});
+
+test('conversion des anciens avis', () => {
+  assert.equal(convertirAncienAvis({ note: 2, coeur: true }).niveau, 3);
+  assert.equal(convertirAncienAvis({ note: 5, coeur: false }).niveau, 2);
+  assert.equal(convertirAncienAvis({ note: 3 }).niveau, 1);
+  assert.equal(convertirAncienAvis({ note: 1 }).niveau, 0);
+  assert.equal(convertirAncienAvis({ note: 0 }).niveau, null);
+  assert.deepEqual(convertirAncienAvis({ niveau: 2, commentaire: 'x' }), {
+    niveau: 2,
+    commentaire: 'x',
+  });
+});
