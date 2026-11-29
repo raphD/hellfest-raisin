@@ -7,6 +7,7 @@
   import CarteGroupe from './lib/CarteGroupe.svelte';
   import TableauGroupes from './lib/TableauGroupes.svelte';
   import VueDecouvrir from './lib/VueDecouvrir.svelte';
+  import VueRattraper from './lib/VueRattraper.svelte';
   import VueProgramme from './lib/VueProgramme.svelte';
   import VueDebats from './lib/VueDebats.svelte';
   import VueStats from './lib/VueStats.svelte';
@@ -21,7 +22,7 @@
     autreUtilisateur,
   } from './lib/notes.svelte.js';
   import { demarrerSynchro, arreterSynchro } from './lib/synchro.svelte.js';
-  import { aDecouvrir, programme, debats, stats } from './lib/stats.js';
+  import { aDecouvrir, aRattraper, programme, debats, stats } from './lib/stats.js';
   import {
     JOURS,
     LIBELLES_JOURS,
@@ -32,14 +33,13 @@
     joliStyle,
   } from './lib/lineup.js';
 
-  const VUES = ['lineup', 'decouvrir', 'programme', 'debats', 'stats'];
+  const VUES = ['lineup', 'decouvrir', 'rattraper', 'programme', 'debats', 'stats'];
   /** @type {Record<string, string>} */
   const ANCIENNES = {
     tous: 'lineup',
     top: 'programme',
     coeurs: 'programme',
     desaccords: 'debats',
-    rattraper: 'decouvrir',
     avancement: 'stats',
   };
 
@@ -134,6 +134,7 @@
     if (!moi || groupes.length === 0) return {};
     return {
       decouvrir: aDecouvrir(groupes, notes[moi], notes[autre]).length,
+      rattraper: aRattraper(groupes, notes[moi], notes[autre]).length,
       programme: programme(groupes, notes[moi], notes[autre]).length,
       debats: debats(groupes, notes[moi], notes[autre]).length,
     };
@@ -374,6 +375,8 @@
         </div>
       {:else if vue === 'decouvrir'}
         <VueDecouvrir {groupes} />
+      {:else if vue === 'rattraper'}
+        <VueRattraper {groupes} />
       {:else if vue === 'programme'}
         <VueProgramme {groupes} />
       {:else if vue === 'debats'}

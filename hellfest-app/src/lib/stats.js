@@ -170,3 +170,22 @@ export function compatibilite(groupes, notesA, notesB) {
   ).length;
   return { pourcent: Math.round((100 * proches) / communs.length), sur: communs.length };
 }
+
+/**
+ * À rattraper : écouté par l'autre, pas encore par moi.
+ * Les mieux classés par l'autre d'abord (🔥 puis 🤘, 👍, 💤), puis l'ordre de l'affiche.
+ * @param {Groupe[]} groupes
+ * @param {Record<string, Avis> | null | undefined} notesMoi
+ * @param {Record<string, Avis> | null | undefined} notesAutre
+ */
+export function aRattraper(groupes, notesMoi, notesAutre) {
+  return groupes
+    .map((g) => ({ groupe: g, moi: avisDe(notesMoi, g.slug), autre: avisDe(notesAutre, g.slug) }))
+    .filter(({ moi, autre }) => !ecoute(moi) && ecoute(autre))
+    .sort(
+      (x, y) =>
+        /** @type {number} */ (y.autre.niveau) - /** @type {number} */ (x.autre.niveau) ||
+        ordreAffiche(x.groupe, y.groupe)
+    );
+}
+

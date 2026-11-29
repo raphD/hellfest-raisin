@@ -2,7 +2,7 @@
   /**
    * @type {{
    *   vue: string,
-   *   compteurs?: { decouvrir?: number, programme?: number, debats?: number },
+   *   compteurs?: { decouvrir?: number, rattraper?: number, programme?: number, debats?: number },
    * }}
    */
   let { vue, compteurs = {} } = $props();
@@ -10,6 +10,7 @@
   const onglets = $derived([
     { id: 'lineup', icone: '🎸', libelle: 'Line-up', badge: null },
     { id: 'decouvrir', icone: '🎧', libelle: 'Découvrir', badge: compteurs.decouvrir || null },
+    { id: 'rattraper', icone: '👀', libelle: 'À rattraper', badge: compteurs.rattraper || null },
     { id: 'programme', icone: '🔥', libelle: 'Programme', badge: compteurs.programme || null },
     { id: 'debats', icone: '⚔️', libelle: 'Débats', badge: compteurs.debats || null },
     { id: 'stats', icone: '📊', libelle: 'Stats', badge: null },
