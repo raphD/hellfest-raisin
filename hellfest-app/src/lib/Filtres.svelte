@@ -7,6 +7,7 @@
     { valeur: '', libelle: 'Tous' },
     { valeur: 'aucun', libelle: '… Pas écouté' },
     ...NIVEAUX.map((n) => ({ valeur: String(n.valeur), libelle: `${n.emoji} ${n.libelle}` })),
+    { valeur: 'commente', libelle: '💬 Commenté' },
   ];
 
   /**

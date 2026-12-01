@@ -154,10 +154,14 @@
 
   /**
    * @param {string} filtre
-   * @param {import('./lib/niveaux.js').NiveauOptionnel} niveau
+   * @param {import('./lib/notes.svelte.js').Avis} avisU
    */
-  const correspondNiveau = (filtre, niveau) =>
-    filtre === '' || (filtre === 'aucun' ? niveau === null : niveau === Number(filtre));
+  const correspondAvis = (filtre, avisU) => {
+    if (filtre === '') return true;
+    if (filtre === 'aucun') return avisU.niveau === null;
+    if (filtre === 'commente') return Boolean(avisU.commentaire?.trim());
+    return avisU.niveau === Number(filtre);
+  };
 
   const filtres = $derived.by(() => {
     const q = normaliser(recherche.trim());
@@ -169,8 +173,8 @@
         (!scene || g.scene === scene) &&
         (!style || g.style === style) &&
         (!pays || g.pays === pays) &&
-        correspondNiveau(monNiveau, monAvis.niveau) &&
-        correspondNiveau(sonNiveau, sonAvis.niveau) &&
+        correspondAvis(monNiveau, monAvis) &&
+        correspondAvis(sonNiveau, sonAvis) &&
         (!q ||
           normaliser(
             `${g.nom} ${g.style ?? ''} ${nomPays(g.pays)} ${g.pays ?? ''} ${g.scene} ${g.jour} ${monAvis.commentaire} ${sonAvis.commentaire}`
