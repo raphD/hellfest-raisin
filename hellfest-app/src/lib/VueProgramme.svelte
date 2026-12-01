@@ -15,7 +15,7 @@
   const solo = $derived(immanquablesSolo(groupes, notes[moi], notes[autre]));
   const sections = $derived(
     SECTIONS_PROGRAMME.map((s) => {
-      const elements = liste.filter((x) => x.score === s.score);
+      const elements = liste.filter((x) => s.scores.includes(x.score));
       return {
         ...s,
         nb: elements.length,
@@ -77,7 +77,7 @@
     {/if}
   </header>
 
-  {#each sections as s (s.score)}
+  {#each sections as s (s.id)}
     {#if s.jours.length}
       <section class="section-niveau">
         <h2 class="titre-section font-display">

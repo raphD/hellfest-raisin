@@ -7,6 +7,7 @@ import {
   immanquablesSolo,
   debats,
   compatibilite,
+  SECTIONS_PROGRAMME,
 } from '../src/lib/stats.js';
 import { convertirAncienAvis } from '../src/lib/niveaux.js';
 
@@ -54,10 +55,30 @@ test("découvrir : non écoutés, ceux que l'autre adore d'abord", () => {
   );
 });
 
-test('programme : somme ≥ 4, triée', () => {
+test('programme : somme ≥ 2 sans 💤, triée (inclut 🤘+👍 et 👍+👍, exclut 🔥+💤 et 🤘+💤)', () => {
+  const groupesProg = [
+    ...groupes,
+    g('behemoth', 'Dimanche', 'TEMPLE', 2),
+    g('opeth', 'Dimanche', 'ALTAR', 2),
+    g('ghost', 'Dimanche', 'MAINSTAGE 2'),
+    g('korn', 'Dimanche', 'MAINSTAGE 2', 2),
+  ];
+  const notesMc = { ...mc, behemoth: av(2), opeth: av(1), ghost: av(1), korn: av(2) };
+  const notesJc = { ...jc, behemoth: av(1), opeth: av(2), ghost: av(1), korn: av(0) };
+
   assert.deepEqual(
-    programme(groupes, mc, jc).map((x) => `${x.groupe.slug}:${x.score}`),
-    ['gojira:6', 'kreator:5', 'nile:4']
+    programme(groupesProg, notesMc, notesJc).map((x) => `${x.groupe.slug}:${x.score}`),
+    ['gojira:6', 'kreator:5', 'nile:4', 'opeth:3', 'behemoth:3', 'ghost:2']
+  );
+
+  assert.deepEqual(
+    SECTIONS_PROGRAMME.map((s) => `${s.scores.join(',')}:${s.titre}`),
+    [
+      '6:🔥🔥 On y va',
+      '5:🔥🤘 Très probable',
+      '4:🤘🤘 Probable',
+      '3,2:👌 À caser si possible',
+    ]
   );
 });
 

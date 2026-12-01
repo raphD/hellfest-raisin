@@ -84,24 +84,31 @@ export function aDecouvrir(groupes, notesMoi, notesAutre) {
     });
 }
 
-// Programme : somme des deux niveaux, seulement si les deux ont écouté
-// 6 = 🔥🔥 on y va · 5 = très probable · 4 = à caser si possible
+// Programme : somme des deux niveaux, seulement si les deux ont écouté et aucun n'a mis 💤 (0)
+// 6 = 🔥🔥 on y va · 5 = 🔥🤘 très probable · 4 = 🤘🤘 probable · 3 (🤘+👍) et 2 (👍+👍) = 👌 à caser si possible
 export const SECTIONS_PROGRAMME = [
-  { score: 6, titre: '🔥🔥 On y va' },
-  { score: 5, titre: '🔥🤘 Très probable' },
-  { score: 4, titre: '👌 À caser si possible' },
+  { id: 'on-y-va', scores: [6], titre: '🔥🔥 On y va' },
+  { id: 'tres-probable', scores: [5], titre: '🔥🤘 Très probable' },
+  { id: 'probable', scores: [4], titre: '🤘🤘 Probable' },
+  { id: 'a-caser', scores: [3, 2], titre: '👌 À caser si possible' },
 ];
 
 /**
  * @param {Groupe[]} groupes
  * @param {Record<string, Avis> | null | undefined} notesA
  * @param {Record<string, Avis> | null | undefined} notesB
- * @param {number} [scoreMin=4]
+ * @param {number} [scoreMin=2]
  */
-export function programme(groupes, notesA, notesB, scoreMin = 4) {
+export function programme(groupes, notesA, notesB, scoreMin = 2) {
   return groupes
     .map((g) => ({ groupe: g, a: avisDe(notesA, g.slug), b: avisDe(notesB, g.slug) }))
-    .filter(({ a, b }) => ecoute(a) && ecoute(b))
+    .filter(
+      ({ a, b }) =>
+        ecoute(a) &&
+        ecoute(b) &&
+        /** @type {number} */ (a.niveau) > 0 &&
+        /** @type {number} */ (b.niveau) > 0
+    )
     .map((x) => ({ ...x, score: /** @type {number} */ (x.a.niveau) + /** @type {number} */ (x.b.niveau) }))
     .filter((x) => x.score >= scoreMin)
     .sort((x, y) => y.score - x.score || ordreAffiche(x.groupe, y.groupe));
