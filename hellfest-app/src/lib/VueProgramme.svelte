@@ -105,6 +105,7 @@
                           utilisateurA={moi}
                           utilisateurB={autre}
                           masquerJourScene
+                          masquerEcoute
                         />
                       {/each}
                     </div>
@@ -135,6 +136,7 @@
             avisB={x.b}
             utilisateurA={moi}
             utilisateurB={autre}
+            masquerEcoute
           />
         {/each}
       </div>

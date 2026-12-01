@@ -13,6 +13,7 @@
    *   utilisateurB: import('./notes.svelte.js').UtilisateurId,
    *   detail?: string,
    *   masquerJourScene?: boolean,
+   *   masquerEcoute?: boolean,
    * }}
    */
   let {
@@ -23,6 +24,7 @@
     utilisateurB,
     detail = '',
     masquerJourScene = false,
+    masquerEcoute = false,
   } = $props();
 
   const crabeA = $derived(utilisateurA === 'mcchouffe' ? '#crab-mcchouffe' : '#crab-jc');
@@ -57,9 +59,11 @@
       </div>
     </div>
 
-    <div class="ligne-ecoute">
-      <BoutonsEcoute nom={groupe.nom} />
-    </div>
+    {#if !masquerEcoute}
+      <div class="ligne-ecoute">
+        <BoutonsEcoute nom={groupe.nom} />
+      </div>
+    {/if}
   </div>
 
   <div class="ligne-badges">

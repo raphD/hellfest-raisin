@@ -48,11 +48,15 @@ test('stats : écoutés et répartition (null = pas écouté)', () => {
   assert.equal(s.commentaires, 1);
 });
 
-test("découvrir : non écoutés, ceux que l'autre adore d'abord", () => {
-  assert.deepEqual(
-    aDecouvrir(groupes, mc, jc).map((x) => x.slug),
-    ['slayer', 'blink']
-  );
+test('découvrir : uniquement les non écoutés, dans un ordre aléatoire', () => {
+  const nonEcoutes = aDecouvrir(groupes, mc).map((x) => x.slug);
+  assert.deepEqual([...nonEcoutes].sort(), ['blink', 'slayer']);
+
+  // Ordre déterministe selon le générateur aléatoire fourni
+  const ordre1 = aDecouvrir(groupes, mc, () => 0).map((x) => x.slug);
+  const ordre2 = aDecouvrir(groupes, mc, () => 0.99).map((x) => x.slug);
+  assert.deepEqual(ordre1, ['blink', 'slayer']);
+  assert.deepEqual(ordre2, ['slayer', 'blink']);
 });
 
 test('programme : somme ≥ 2 sans 💤, triée (inclut 🤘+👍 et 👍+👍, exclut 🔥+💤 et 🤘+💤)', () => {

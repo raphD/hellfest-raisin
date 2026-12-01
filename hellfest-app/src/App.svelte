@@ -133,7 +133,7 @@
   const compteursOnglets = $derived.by(() => {
     if (!moi || groupes.length === 0) return {};
     return {
-      decouvrir: aDecouvrir(groupes, notes[moi], notes[autre]).length,
+      decouvrir: aDecouvrir(groupes, notes[moi]).length,
       rattraper: aRattraper(groupes, notes[moi], notes[autre]).length,
       programme: programme(groupes, notes[moi], notes[autre]).length,
       debats: debats(groupes, notes[moi], notes[autre]).length,

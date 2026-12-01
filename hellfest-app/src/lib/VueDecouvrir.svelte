@@ -32,10 +32,10 @@
   let imageErreur = $state(false);
 
   const file = $derived(
-    aDecouvrir(groupes, notes[moi], notes[autre]).filter((g) => !passes.has(g.slug))
+    aDecouvrir(groupes, notes[moi]).filter((g) => !passes.has(g.slug))
   );
 
-  // On garde le même groupe à l'écran même si la synchro réordonne la file
+  // On garde le même groupe à l'écran même si la file change (synchro, commentaire...)
   const courant = $derived(
     groupes.find((g) => g.slug === courantSlug && !estEcoute(moi, g.slug) && !passes.has(g.slug)) ??
       file[0] ??

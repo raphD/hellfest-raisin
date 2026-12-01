@@ -68,20 +68,32 @@ export function stats(groupes, notesU) {
 }
 
 /**
- * File de l'onglet Découvrir : mes groupes non écoutés,
- * d'abord ceux que l'autre a classés haut, puis dans l'ordre de l'affiche.
+ * Mélange une liste sans la modifier (Fisher-Yates).
+ * @template T
+ * @param {T[]} liste
+ * @param {() => number} [aleatoire=Math.random]
+ * @returns {T[]}
+ */
+export function melanger(liste, aleatoire = Math.random) {
+  const copie = [...liste];
+  for (let i = copie.length - 1; i > 0; i--) {
+    const j = Math.floor(aleatoire() * (i + 1));
+    [copie[i], copie[j]] = [copie[j], copie[i]];
+  }
+  return copie;
+}
+
+/**
+ * File de l'onglet Découvrir : mes groupes non écoutés, dans un ordre aléatoire.
  * @param {Groupe[]} groupes
  * @param {Record<string, Avis> | null | undefined} notesMoi
- * @param {Record<string, Avis> | null | undefined} notesAutre
+ * @param {() => number} [aleatoire=Math.random]
  */
-export function aDecouvrir(groupes, notesMoi, notesAutre) {
-  return groupes
-    .filter((g) => !ecoute(avisDe(notesMoi, g.slug)))
-    .sort((a, b) => {
-      const na = avisDe(notesAutre, a.slug).niveau ?? -1;
-      const nb = avisDe(notesAutre, b.slug).niveau ?? -1;
-      return nb - na || ordreAffiche(a, b);
-    });
+export function aDecouvrir(groupes, notesMoi, aleatoire = Math.random) {
+  return melanger(
+    groupes.filter((g) => !ecoute(avisDe(notesMoi, g.slug))),
+    aleatoire
+  );
 }
 
 // Programme : somme des deux niveaux, seulement si les deux ont écouté et aucun n'a mis 💤 (0)
