@@ -54,16 +54,22 @@
   const sonAvis = $derived(courant ? avis(autre, courant.slug) : null);
   const monAvis = $derived(courant ? avis(moi, courant.slug) : null);
 
+  function remonterEnHaut() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   /** @param {import('./niveaux.js').NiveauOptionnel} niveau */
   function choisir(niveau) {
     if (niveau === null || !courant) return;
     dernier = courant.slug;
     modifier(courant.slug, { niveau }); // le groupe sort de la file -> le suivant s'affiche
+    remonterEnHaut();
   }
 
   function plusTard() {
     if (!courant) return;
     passes.add(courant.slug);
+    remonterEnHaut();
   }
 
   function annuler() {
@@ -71,6 +77,12 @@
     modifier(dernier, { niveau: null });
     courantSlug = dernier;
     dernier = null;
+    remonterEnHaut();
+  }
+
+  function revoirPasses() {
+    passes.clear();
+    remonterEnHaut();
   }
 </script>
 
@@ -188,7 +200,7 @@
     <div class="etat-boite">
       <h2 class="font-display">File presque terminée</h2>
       <p>Il ne reste que les <strong>{passes.size}</strong> groupe{passes.size > 1 ? 's' : ''} mis de côté pour cette session.</p>
-      <button type="button" class="btn-primaire" onclick={() => passes.clear()}>
+      <button type="button" class="btn-primaire" onclick={revoirPasses}>
         Les revoir
       </button>
     </div>
